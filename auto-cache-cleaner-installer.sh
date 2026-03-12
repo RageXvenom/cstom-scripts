@@ -2,6 +2,18 @@
 
 set -e
 
+echo "================================================="
+echo "      ___               _           _   _         "
+echo "     / _ \ _ __ __   __(_)_ __   __| | | \ | |    "
+echo "    / /_)/ '__\ \ / / | '_ \ / _\` | |  \| |    "
+echo "   / ___/| |   \ V /  | | | | (_| | | |\  |      "
+echo "   \/    |_|    \_/   |_| |_|\__,_| |_| \_|      "
+echo ""
+echo "                 Arvind Nag"
+echo "            Arvind Nag Server Tools"
+echo "================================================="
+echo ""
+
 echo "========================================"
 echo " Installing BALANCED Cache Cleaner"
 echo "========================================"
@@ -85,12 +97,15 @@ systemctl daemon-reload
 systemctl enable balanced-cache-clear.timer
 systemctl restart balanced-cache-clear.timer
 
+echo ""
 echo "========================================"
 echo " BALANCED INSTALL COMPLETE ✅"
 echo "========================================"
 echo ""
+
 echo "Check timer:"
 echo "systemctl list-timers | grep balanced"
 echo ""
+
 echo "Check logs:"
 echo "cat /var/log/balanced-cache-clear.log"
