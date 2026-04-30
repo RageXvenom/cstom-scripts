@@ -13,22 +13,36 @@ echo "            Arvind Nag Server Tools"
 echo "================================================="
 echo ""
 
-echo "Checking existing Docker installation..."
+echo "Detecting OS..."
 
-if command -v docker >/dev/null 2>&1; then
-    echo "Docker detected. Removing existing installation..."
+. /etc/os-release
 
-    systemctl stop docker 2>/dev/null || true
-
-    docker rm -f $(docker ps -aq) 2>/dev/null || true
-    docker rmi -f $(docker images -q) 2>/dev/null || true
-    docker volume rm $(docker volume ls -q) 2>/dev/null || true
-
-    apt-get remove -y docker docker-engine docker.io containerd runc || true
+if [[ "$ID" == "ubuntu" ]]; then
+    REPO_OS="ubuntu"
+elif [[ "$ID" == "debian" ]]; then
+    REPO_OS="debian"
+else
+    echo "Unsupported OS: $ID"
+    exit 1
 fi
 
+echo "Detected OS: $ID ($VERSION_CODENAME)"
+
 echo ""
-echo "Installing latest Docker CE..."
+echo "Cleaning old Docker installations..."
+
+systemctl stop docker 2>/dev/null || true
+
+docker rm -f $(docker ps -aq) 2>/dev/null || true
+docker rmi -f $(docker images -q) 2>/dev/null || true
+docker volume rm $(docker volume ls -q) 2>/dev/null || true
+
+apt-get remove -y docker docker-engine docker.io containerd runc 2>/dev/null || true
+
+rm -f /etc/apt/sources.list.d/docker.list
+
+echo ""
+echo "Installing dependencies..."
 
 apt-get update
 
@@ -38,22 +52,34 @@ apt-get install -y \
     gnupg \
     lsb-release
 
+echo ""
+echo "Adding Docker GPG key..."
+
 install -m 0755 -d /etc/apt/keyrings
 
-curl -fsSL https://download.docker.com/linux/debian/gpg \
+curl -fsSL https://download.docker.com/linux/$REPO_OS/gpg \
  | gpg --dearmor -o /etc/apt/keyrings/docker.gpg
 
 chmod a+r /etc/apt/keyrings/docker.gpg
 
+echo ""
+echo "Setting up Docker repository..."
+
 echo \
 "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/docker.gpg] \
-https://download.docker.com/linux/debian \
+https://download.docker.com/linux/$REPO_OS \
 $(lsb_release -cs) stable" \
 > /etc/apt/sources.list.d/docker.list
+
+echo ""
+echo "Installing Docker..."
 
 apt-get update
 
 apt-get install -y docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
+
+echo ""
+echo "Starting Docker service..."
 
 systemctl enable docker
 systemctl start docker
@@ -68,3 +94,6 @@ docker --version
 echo ""
 echo "Docker Service Status:"
 systemctl status docker --no-pager
+
+echo ""
+echo "Done 👍"
